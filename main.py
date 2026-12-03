@@ -65,7 +65,18 @@ def main():
         return 1
     os.makedirs(os.path.dirname(OUTPUT), exist_ok=True)
     shutil.copyfile(SOURCE, OUTPUT)
+    # Post-write gate: re-check the file actually written, so a truncated or
+    # corrupted copy never passes as a valid entry.
     written = os.path.getsize(OUTPUT)
+    if written != size:
+        print(f"FAIL: {OUTPUT} is {written} bytes, expected {size} (copy mismatch)",
+              file=sys.stderr)
+        return 1
+    out_w, out_h = jpeg_dimensions(OUTPUT)
+    if (out_w, out_h) != (EXPECTED_WIDTH, EXPECTED_HEIGHT):
+        print(f"FAIL: {OUTPUT} is {out_w}x{out_h}, gate needs 1024x1024",
+              file=sys.stderr)
+        return 1
     print(f"Wrote {OUTPUT}: JPEG {width}x{height}, {written} bytes")
     return 0
 
